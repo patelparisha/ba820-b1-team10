@@ -1,69 +1,63 @@
-# Beyond the Timeline: Mapping the Evolution of Casting Norms and Romantic Age Gaps in Cinema  
-**BA820 (Section B1) — Team 10**
+# Beyond the Timeline: Structural Patterns in Hollywood Romantic Age Gaps
 
-## Project Overview
-Hollywood films shape cultural ideas about romance, aging, and gendered power. This project investigates whether on-screen romantic age gaps are **random narrative choices** or **structural patterns** that persist across time, directors, and film “packaging.” Our primary dataset is the **Hollywood Age Gap** database (1,155 couples across 830 films since 1935), used to examine how casting norms vary by decade, director, and couple type, and whether disparities concentrate in “headline” pairings within films. :contentReference[oaicite:0]{index=0}
+Are on-screen romantic age gaps random creative choices, or **structural patterns** that persist across eras, directors and how films "package" their couples? We used unsupervised machine learning on the Hollywood Age Gap dataset (**1,155 romantic pairings across 830 films since 1935**) to find out.
 
-## Why This Matters
-Preliminary EDA suggests:
-- Age gaps vary substantially by decade with **discrete inflection points** rather than smooth trends. :contentReference[oaicite:1]{index=1}  
-- Directors show pronounced heterogeneity, implying potential **persistent creative tendencies** (not just film-specific noise). :contentReference[oaicite:2]{index=2}  
-- In multi-couple films, disparities can be unevenly distributed (possible “headline couple” concentration). :contentReference[oaicite:3]{index=3}  
-- Mixed-gender couples dominate; same-gender couples are sparse and variable, motivating careful comparisons. :contentReference[oaicite:4]{index=4}  
+**Course:** BA820 Unsupervised and Unstructured Machine Learning, Boston University (Spring 2026)
+**Team project** (Section B1, Team 10): Bhavya Bhavishi, Inchara Ashok, Parisha Patel, Shanmathi Sivakumar.
+**My part, the director "ecosystem" analysis (Stage 4):** I built the director-level dataset from couple-level rows, engineered director age-gap profiles and collaboration signals (directionality, parity, recurrence and concentration), ran KMeans director segmentation with PCA visuals, tested cluster stability (seeds, specifications, Ward hierarchical cross-check, temporal split) and packaged the director outputs for the team's integrated pipeline.
 
-## Research / Business Questions
-We focus on four guiding questions:
-1. **Decade shifts:** How has the “typical” romantic age gap shifted across decades (1930s–2020s), and where are the biggest inflection points? :contentReference[oaicite:5]{index=5}  
-2. **Director profiles:** Do directors cluster into distinct age-gap “casting profiles,” and how stable are these across their careers? :contentReference[oaicite:6]{index=6}  
-3. **Within-film packaging:** In films with multiple couples, do age gaps concentrate in a single “headline” pairing, or recur across couples within the same film? :contentReference[oaicite:7]{index=7}  
-4. **Couple-type differences:** How do age-gap distributions differ across couple types (mixed-gender, man–man, woman–woman), and are same-gender pairings closer to parity? :contentReference[oaicite:8]{index=8}  
+![Director clusters in PCA space](figures/director_clusters_pca.png)
 
-## Stakeholders
-Intended users of these insights include studios, casting directors, creative executives, and DEI teams—especially for monitoring representation risk and accountability in casting decisions. :contentReference[oaicite:9]{index=9}
-
----
+## Problem and stakeholders
+Studios, casting directors, creative executives and DEI teams need to know whether age-gap disparities are one-off casting decisions or repeatable patterns they can monitor and be accountable for.
 
 ## Data
-### Primary dataset: `age_gaps.csv`
-Sourced from the **Hollywood Age Gap** website (distributed via TidyTuesday). The dataset is designed to include *actual love interests*, with constraints such as minimum age and exclusion of animated characters. :contentReference[oaicite:10]{index=10}  
+[Hollywood Age Gap](https://hollywoodagegap.com/) via [TidyTuesday 2023-02-14](https://github.com/rfordatascience/tidytuesday/tree/main/data/2023/2023-02-14): one row per romantic couple, with film, release year, director, actors, character genders, birthdates and age difference. A secondary *Fair Use* dataset was explored in EDA. Both are in [`Dataset/`](Dataset/).
 
-**Key columns (data dictionary):** :contentReference[oaicite:11]{index=11}  
-- `movie_name`, `release_year`, `director`  
-- `age_difference` (in whole years)  
-- `couple_number` (identifier when multiple couples exist in a film)  
-- actor names, character genders, birthdates, and ages at release (`actor_1_age`, `actor_2_age`, etc.)
-
-> Note: The dataset includes character “gender” labels (often `man`/`woman`) that reflect character identification as submitted, and may not match actor identity. :contentReference[oaicite:12]{index=12}  
-
-### Getting the data
-If you’re pulling directly from the TidyTuesday repository (R): :contentReference[oaicite:13]{index=13}  
 ```r
-age_gaps <- readr::read_csv(
-  "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2023/2023-02-14/age_gaps.csv"
-)
+age_gaps <- readr::read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2023/2023-02-14/age_gaps.csv")
 ```
-## Methods (High-level)
 
-Our analysis is built around uncovering *structure* (not just averages), including:
+## Method (five stages)
+1. **Couple type and directionality:** age-gap distributions by couple type.
+2. **Eras / regimes:** clustering decades into structural regimes instead of assuming a smooth trend.
+3. **Within-film packaging:** `headline_share` and HHI per multi-couple film, clustered with KMeans (k = 3).
+4. **Director ecosystems** (my stage): director-level features, KMeans + PCA, silhouette/elbow diagnostics, Ward hierarchical cross-check, seed and temporal robustness.
+5. **Star-power check:** do headline gaps simply follow "the star gets a younger partner"? Spearman correlations and 95% confidence intervals across three star-proxy definitions.
 
-- **Temporal regime analysis** (decade-level shifts and inflection points)
-- **Director-level clustering / profiling** (persistent casting “signatures”)
-- **Within-film inequality packaging** (headline vs. recurring disparity across couples)
-- **Couple-type comparisons** (mixed-gender vs same-gender; parity framing)
+## Findings
+- **Directionality is the main inequality:** when the man is older the median gap is about 10 years, compared with about 3 years when the woman is older.
+- **Eras, not a smooth decline:** age-gap patterns fall into three structural regimes. Recent decades split into a low-gap "norm" and a persistent high-gap cluster.
+- **Packaging types:** multi-couple films cluster into *headline-packaged*, *ensemble high-gap* and *low-gap typical*.
+- **Director ecosystems:** directors form distinct types, not a smooth spectrum. One cluster combines high typical gaps with concentrated, repeated collaborations, which supports auditing at the ecosystem level, not film by film.
+- **Not star-driven:** star-proxy correlations with headline dominance are near zero and every 95% CI includes 0, so the patterns look like structural casting norms.
+- **For a studio:** track four risk flags (couple, era, film packaging, director ecosystem) in a simple monitoring dashboard. Findings are descriptive, not causal. Same-gender couples are too few to over-claim.
 
-These choices are motivated by the EDA patterns described in the proposal.
+![Movie packaging clusters in PCA space](figures/movie_clusters_pca.png)
+
+## Repository
+```
+notebooks/BA820_Team10_integrated_final.ipynb       final integrated team pipeline (all five stages)
+report/BA820_B1_Team10_final_presentation.pdf       final presentation
+Milestones/<member>/                                individual milestone notebooks and reports (M2, M4)
+Milestones/Parisha Patel/M4/M4_Parisha_director_KMeans_PCA.ipynb   my director-ecosystem analysis
+EDA/                                                exploratory analysis of both datasets
+Dataset/                                            Hollywood Age Gap + Fair Use data
+figures/                                            charts exported from the notebooks
+```
+
+## Tools
+Python, pandas, NumPy, scikit-learn (KMeans, PCA, silhouette), SciPy (Ward hierarchical clustering), Yellowbrick, Matplotlib, Plotly, Google Colab.
+
+## How to run
+The notebooks load the data straight from GitHub. Open them in Colab or Jupyter and run all cells:
+```bash
+pip install pandas numpy scikit-learn scipy matplotlib plotly yellowbrick
+jupyter notebook notebooks/BA820_Team10_integrated_final.ipynb
+```
+
+## Generative AI use (course documentation)
+The team used ChatGPT to support idea generation, drafting and clarifying technical questions. All suggestions were critically evaluated and adapted, and the final analysis and interpretation are the team's own.
 
 ---
-
-## Team
-
-- Parisha Patel  
-- Inchara Ashok  
-- Shanmathi Shivkumar  
-- Bhavya Bavishi  
-
----
-
-## Generative AI Usage (Course Documentation)
-
-We used ChatGPT as a supportive tool for idea generation, drafting, and clarifying technical/conceptual questions. All AI suggestions were critically evaluated and adapted; final analysis and interpretation reflect the team’s work.
+Part of [Parisha Patel's portfolio](https://patelparisha.github.io) · [GitHub](https://github.com/patelparisha)
